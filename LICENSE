@@ -1,0 +1,16 @@
+shutter-count — read a camera's shutter count from one original photo.
+
+The counter locations, cipher and model rules in index.js are ported from
+ExifTool by Phil Harvey (https://exiftool.org), version 13.64. ExifTool is
+free software; you can redistribute it and/or modify it under the same terms
+as Perl itself. This port is distributed under those same terms:
+
+  either the Artistic License (LICENSE-Artistic), or
+  the GNU General Public License, version 1 or (at your option) any later
+  version (LICENSE-GPL-1).
+
+SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
+
+Copyright of the original ExifTool code: Phil Harvey.
+JavaScript port and changes (only the parts needed to read one counter were
+ported; no writing, printing or other tags): Jiayi Shen, 2026.
