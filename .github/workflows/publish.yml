@@ -1,0 +1,23 @@
+# Publishes to npm when a GitHub release is published. Needs the repository secret NPM_TOKEN
+# (an npm "granular access token" with publish rights), added by the owner in
+# Settings → Secrets and variables → Actions. Nobody else needs to see the token.
+name: Publish to npm
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: node bin/shutter-count.js --help || true
+      - run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
