@@ -433,6 +433,8 @@ export const HOW_TO_ON_CAMERA = {
   pentax: 'Early Pentax DSLRs (*ist D, *ist DS) and Optio compacts do not store the count. A Ricoh/Pentax service centre can read it from the camera.',
 };
 
+// phone makers and models (a phone photo gets its own "no counter" message)
+const PHONE = /\b(apple|iphone|samsung|galaxy|sm-[a-z]?\d|google|pixel|xiaomi|redmi|huawei|honor|oppo|oneplus|vivo|realme|motorola|nothing phone|xperia)/i;
 const BRAND_NAME = { nikon: 'Nikon', sony: 'Sony', fujifilm: 'Fujifilm', canon: 'Canon', pentax: 'Pentax / Ricoh', olympus: 'Olympus / OM System', panasonic: 'Panasonic', leica: 'Leica', other: 'This camera' };
 export const BRAND_SUPPORT = { nikon: 'supported', pentax: 'supported', sony: 'supported', fujifilm: 'beta', canon: 'beta', olympus: 'not-supported', panasonic: 'not-supported', leica: 'not-supported', other: 'not-supported' };
 
@@ -464,9 +466,11 @@ function finish(r) {
     const how = HOW_TO_ON_CAMERA[r.brand];
     if (['model', 'brand'].includes(r.reason)) r.support = 'not-supported';
     switch (r.reason) {
-      case 'no-exif': r.warnings.push('This file has no camera information at all. It was probably sent through a messaging app, downloaded from a website, screenshotted or exported, which removes it. Use the original file copied straight from the memory card.'); break;
-      case 'no-makernote': r.warnings.push(`This photo has basic camera information but the ${brandName} maker notes, where the counter is stored, are missing. Exporting a photo or sending a compressed preview can remove these notes. Use the original file copied straight from the memory card.`); break;
-      case 'brand': r.notes.push(how || 'This camera brand does not store a shutter counter in its photos that this tool can read.'); break;
+      case 'no-exif': r.warnings.push('This file has no camera information at all, so it is not the original from the camera. Messaging apps, social sites, screenshots and exports remove it. Copy the original JPG or RAW straight from the memory card (card reader or USB cable).'); break;
+      case 'no-makernote': r.warnings.push(`This is a copy of a ${brandName} photo without the maker notes, where the counter is stored. Phone and camera-app transfers, editing apps, exports and messaging apps can drop them. ${r.brand === 'sony'
+        ? 'Copy the original JPG or ARW straight from the memory card, or in Sony\'s Creators\' App or Imaging Edge Mobile set the import size to "Original" (Creators\' App sends 2M copies by default).'
+        : 'Copy the original JPG or RAW straight from the memory card (card reader or USB cable), or set your camera app\'s import size to "Original".'}`); break;
+      case 'brand': r.notes.push(how || (PHONE.test(`${r.make} ${r.model}`) ? 'This photo was taken with a phone, and phones have no shutter counter to read. Choose a photo taken with the camera you want to check, copied straight from its memory card.' : 'This camera brand does not store a shutter counter in its photos that this tool can read.')); break;
       case 'electronic': r.warnings.push('This photo was taken with the electronic shutter, and this Sony model only writes the (mechanical) shutter count when the mechanical shutter is used. Take one photo with the mechanical shutter and check that file.'); r.support = 'beta'; break;
       case 'composite': r.warnings.push('This looks like a composite image (for example a panorama made in the camera), which does not carry the counter. Use a normal single photo.'); break;
       case 'firmware': r.notes.push(`For the EOS RP the counter is only known for firmware 1.0.1 and 1.6.0 or later${r.firmware ? ` (this file: ${r.firmware})` : ''}. Update the camera firmware and take a new photo.`); break;
@@ -481,7 +485,7 @@ function finish(r) {
       default: break;
     }
   }
-  if (r.edited && r.reason === 'no-makernote') r.warnings = [`The file lists "${r.software}" as its software. The maker notes containing the counter are missing. Use the original file copied straight from the memory card, not an edited or exported copy.`];
+  if (r.edited && r.reason === 'no-makernote') r.warnings = [`The file lists "${r.software}" as its software, so it is an edited or exported copy and the maker notes with the counter are gone. Use the original file: the JPG or RAW straight from the memory card.`];
   else if (r.edited && r.count == null && !['no-exif', 'format', 'brand', 'model'].includes(r.reason)) r.warnings.unshift(`This file was saved by "${r.software}", which may have removed the counter. Use the original file from the memory card.`);
   else if (r.edited && r.count != null) r.notes.push(`This file was saved by "${r.software}". If the number looks wrong, check the original file from the memory card.`);
   return r;
