@@ -329,6 +329,16 @@ function canonFromIFD(b, ifdAt, le, base, model, fileType) {
   return { count: v, kind: 'shutter', tag: `Canon CameraInfo (${table.name}) offset 0x${off.toString(16)}`, firmware: fw };
 }
 
+function canonFirmware(b, notes, cr3) {
+  for (const m of notes) {
+    const le = cr3 ? b.str(m.tiff, 2) === 'II' : guessLE(b, m.at, m.le ?? true);
+    const { entries } = cr3 ? readIFD(b, m.tiff + b.u32(m.tiff + 4, le), le, m.tiff) : readIFD(b, m.at, le, m.base);
+    const fw = ((asString(b, entries.get(0x0007)) || '').match(/(\d+\.\d+\.\d+)/) || [])[1];
+    if (fw) return fw;
+  }
+  return '';
+}
+
 function canon(b, mk, model, fileType) {
   const le = guessLE(b, mk.at, mk.le ?? true);
   return canonFromIFD(b, mk.at, le, mk.base, model, fileType);
@@ -386,6 +396,9 @@ export function readShutterCount(input, name = '') {
   const mk = tiff ? tiff.makerNote : (cr3.makerNotes.length ? cr3.makerNotes[0] : null);
   r.makerNote = Boolean(mk);
   if (r.software && EDITORS.test(r.software) && !/^(Ver|Version|Firmware|V\d|\d)/i.test(r.software)) r.edited = true;
+
+  // Canon firmware (maker-note tag 0x0007, CanonFirmwareVersion) for every Canon model, not only the counted ones
+  if (r.brand === 'canon' && mk) try { r.firmware = canonFirmware(b, tiff ? [mk] : cr3.makerNotes, Boolean(cr3)); } catch (_) { /* firmware stays unknown */ }
 
   if (['olympus', 'panasonic', 'leica'].includes(r.brand)) { r.reason = 'brand'; return finish(r); }
   if (!r.brand || r.brand === 'other') { r.reason = r.brand ? 'brand' : 'no-exif'; return finish(r); }
