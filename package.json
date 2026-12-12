@@ -1,6 +1,6 @@
 {
   "name": "shutter-count",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Read a camera's shutter count (actuations) from one original JPG or RAW file. Nikon, Sony, Pentax, Fujifilm, Canon EOS R. Pure JavaScript, no dependencies, works in the browser and in Node.",
   "type": "module",
   "main": "index.js",

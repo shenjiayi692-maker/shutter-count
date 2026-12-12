@@ -463,7 +463,7 @@ function finish(r) {
     if (r.brand === 'nikon') r.notes.push('Nikon: the number includes mechanical and electronic shutter releases.');
     if (r.brand === 'nikon' && /\bZ\s?\d/.test(r.model) && !/Z 9$/.test(r.model)) { r.support = 'beta'; r.notes.push('Nikon Z: this model has not been checked against a real file yet, but it uses the same counter as the Z 9 and the DSLRs.'); }
     if (r.brand === 'pentax') r.notes.push('Pentax: the counter can be reset when the camera is serviced, and it does not count Live View or video.');
-    if (r.brand === 'pentax' && /\bGR\b/.test(r.model)) { r.support = 'beta'; r.notes.push('Ricoh GR: this model has not been checked against a real file yet. It stores the counter the same way as Pentax DSLRs, so the reading should match, but treat it as beta.'); }
+    if (r.brand === 'pentax' && /\bGR IV\b/.test(r.model)) { r.support = 'beta'; r.notes.push('Ricoh GR: this model has not been checked against a real file yet. It stores the counter the same way as Pentax DSLRs, so the reading should match, but treat it as beta.'); }
     if (r.brand === 'fujifilm') {
       r.notes.push('Fujifilm: this is the camera\'s internal image count. It can reset to 0 after a firmware update, and it may restart after 32,767, so a body with very heavy use can show a lower number than its real total.');
       r.notes.push('It counts pictures taken, which may include electronic-shutter shots, so it is not exactly the number of mechanical shutter actions.');
