@@ -42,6 +42,17 @@ Command line (Node 18+):
 npx shutter-count DSC_0001.NEF IMG_0042.CR3
 ```
 
+## Rated shutter life (ratings.js)
+
+`ratings.js` is a table of the shutter life each maker has published for 56 bodies (Nikon, Canon, Sony, Fujifilm, Ricoh/Pentax). A figure goes in only when the maker's own product page, press release or brochure states it, and every row names that source. Figures from reviews, shops or forums are left out, so a missing model means no maker figure is on file.
+
+```js
+import { ratingFor, RATINGS } from 'shutter-count/ratings';
+ratingFor('ILCE-7M3'); // { name: 'Sony A7 III', n: 200000, q: 'about', by: 'Sony', src: '…', srcJa: '…' }
+```
+
+Pass the model as written in the photo (EXIF Model, for example `r.model` from `readShutterCount`). A rated figure is the maker's test result, not a guarantee: shutters can fail earlier or last much longer.
+
 ## Why a photo must be original
 
 The counter lives in the manufacturer's private "maker notes". Phone galleries, messaging apps, editors and most websites drop or rewrite that block, so a forwarded or edited JPG usually has no count. Use the file straight from the memory card (RAW is the safest).
