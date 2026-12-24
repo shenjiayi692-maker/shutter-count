@@ -461,7 +461,7 @@ function finish(r) {
     if (r.brand === 'sony' && /^ILCE-7R?$/.test(r.model)) r.notes.push('The first A7 and A7R restart this counter after 65,535, so a high-mileage body can show a low number.');
     if (r.brand === 'sony' && /^(ILCE-(7|7R|7S|7M2))$/.test(r.model)) r.notes.push('On this model only the main counter is read; a second counter moves with firmware versions and is skipped.');
     if (r.brand === 'nikon') r.notes.push('Nikon: the number includes mechanical and electronic shutter releases.');
-    if (r.brand === 'nikon' && /\bZ\s?\d/.test(r.model) && !/Z 9$/.test(r.model)) { r.support = 'beta'; r.notes.push('Nikon Z: this model has not been checked against a real file yet, but it uses the same counter as the Z 9 and the DSLRs.'); }
+    if (r.brand === 'nikon' && /\bZ\s?\d/.test(r.model) && !/(Z 9|Z70)\s*$/.test(r.model)) { r.support = 'beta'; r.notes.push('Nikon Z: this model has not been checked against a real file yet, but it uses the same counter as the Z 9 and the DSLRs.'); }
     if (r.brand === 'pentax') r.notes.push('Pentax: the counter can be reset when the camera is serviced, and it does not count Live View or video.');
     if (r.brand === 'fujifilm') {
       r.notes.push('Fujifilm: this is the camera\'s internal image count. It can reset to 0 after a firmware update, and it may restart after 32,767, so a body with very heavy use can show a lower number than its real total.');
