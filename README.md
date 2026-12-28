@@ -15,7 +15,7 @@ This is the reader behind **[Find Shutter Count](https://findshuttercount.com/)*
 | Canon EOS R3, R5, R6, R6 Mark II, R7, R8, R10, R50, R100, RP, 1D Mark III, G5 X Mark II | CameraInfo, or CTMD timed metadata at the end of CR3 files | beta |
 | Canon DSLRs (5D, 6D, 7D, xxD, Rebel), Olympus/OM, Panasonic, Leica | not stored in photos | returns a reason, never a guessed number |
 
-It was checked against 68 real camera files, and on each one it returns the same value as ExifTool 13.64. The files themselves are not in this repository.
+It was checked against 73 real camera files, and on each one it returns the same value as ExifTool 13.64. The files themselves are not in this repository.
 
 ## Use
 
@@ -36,10 +36,11 @@ The result object:
 - `reason` when there is no count: `brand` (this brand does not store it), `model`, `no-makernote` (the file was edited or re-saved and lost its maker notes), `truncated`, `format`, `corrupt`, …
 - `make`, `model`, `date`, `software`, `edited`, `notes[]`, `warnings[]`
 
-Command line (Node 18+):
+Command line (Node 18+; not published on npm yet, so run it from a clone):
 
 ```
-npx shutter-count DSC_0001.NEF IMG_0042.CR3
+git clone https://github.com/shenjiayi692-maker/shutter-count.git
+node shutter-count/bin/shutter-count.js DSC_0001.NEF IMG_0042.CR3
 ```
 
 ## Rated shutter life (ratings.js)
