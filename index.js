@@ -465,7 +465,7 @@ function finish(r) {
     if (r.brand === 'pentax') r.notes.push('Pentax: the counter can be reset when the camera is serviced, and it does not count Live View or video.');
     if (r.brand === 'fujifilm') {
       r.notes.push('Fujifilm: this is the camera\'s internal image count. It can reset to 0 after a firmware update, and it may restart after 32,767, so a body with very heavy use can show a lower number than its real total.');
-      r.notes.push('It counts pictures taken, which may include electronic-shutter shots, so it is not exactly the number of mechanical shutter actions.');
+      r.notes.push('It counts pictures taken, including electronic-shutter and pre-shot frames, so it can be higher than the number of mechanical shutter actions.');
     }
     if (r.brand === 'canon') {
       if (/\bEOS (R8|R50|R100)$/.test(r.model)) r.notes.push('Canon: this body has no fully mechanical shutter, so the number counts electronic and electronic-first-curtain exposures.');
