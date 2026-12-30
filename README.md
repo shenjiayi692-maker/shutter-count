@@ -11,7 +11,7 @@ This is the reader behind **[Find Shutter Count](https://findshuttercount.com/)*
 | Nikon (DSLR, Nikon 1, Z) | maker-note tag `0x00A7` ShutterCount | supported |
 | Sony (Alpha, NEX, RX) | encrypted maker-note tag `0x9050` (a/b/c/d layouts by model) | supported |
 | Pentax | maker-note tag `0x005D`, date/time encrypted | supported |
-| Fujifilm (X-T1 and later) | maker-note tag `0x1438` ImageCount (15 bits; may include electronic-shutter frames) | beta |
+| Fujifilm (X-T1 and later) | maker-note tag `0x1438` ImageCount, read per model: all 16 bits from the X-T4 on; on older bodies the low 15 bits, plus 32,768 once the top bit has cleared (ExifTool reads 15 bits for every model, so above 32,767 results can differ). Includes electronic-shutter and pre-shot frames | beta |
 | Canon EOS R3, R5, R6, R6 Mark II, R7, R8, R10, R50, R100, RP, 1D Mark III, G5 X Mark II | CameraInfo, or CTMD timed metadata at the end of CR3 files | beta |
 | Canon DSLRs (5D, 6D, 7D, xxD, Rebel), Olympus/OM, Panasonic, Leica | not stored in photos | returns a reason, never a guessed number |
 

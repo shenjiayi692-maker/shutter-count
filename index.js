@@ -218,15 +218,35 @@ function nikon(b, mk) {
   return { count: v, kind: 'shutter', tag: 'Nikon MakerNotes 0x00A7 ShutterCount' };
 }
 
-// Fujifilm: MakerNotes 0x1438 ImageCount, low 15 bits only (FujiFilm.pm).
-function fujifilm(b, mk) {
+// Fujifilm: MakerNotes 0x1438 ImageCount. ExifTool (FujiFilm.pm) keeps only the low 15 bits for every model.
+// This tool goes further for the models below, following how the counter is coded per model
+// (amluk, ExifTool discussion #577, 2026-12-30; matches our X-T1, X-T3, X-T5, X-S10, X-M5, X-T6 files):
+// - FUJI_TOPBIT_SET: the top bit starts at 1, so the low 15 bits are the count; after 32,767 the top bit
+//   clears and the stored value starts again from 0, so the real count is 32,768 + the stored value.
+//   X-T2 / X-Pro2 on early firmware write a fixed 1 instead of a count.
+// - FUJI_TOPBIT_CLEAR (X-T4 and later): the top bit starts at 0, so all 16 bits are the count (up to 65,535).
+// Other models: low 15 bits, as ExifTool.
+const fujiModel = (model) => String(model || '').toUpperCase().replace(/\s+/g, '');
+const FUJI_TOPBIT_SET = new Set(['X-T1', 'X-T2', 'X-PRO2', 'X-E3', 'X-H1', 'X-PRO3', 'X-T20', 'X-T3', 'X-T30', 'X100F', 'X100V', 'GFX50R', 'GFX50S', 'GFX100']);
+const FUJI_TOPBIT_CLEAR = new Set(['X-T4', 'X-E4', 'X-E5', 'X-H2', 'X-H2S', 'X-HF1', 'X-M5', 'X-S10', 'X-S20', 'X-T5', 'X-T6', 'X-T30II', 'X-T30III', 'X-T50', 'X100VI', 'GFX50SII', 'GFX100II', 'GFX100RF', 'GFX100S']);
+export function fujiCount(raw, model) {
+  const m = fujiModel(model);
+  if (FUJI_TOPBIT_CLEAR.has(m)) return { count: raw, fuji: 'full' };
+  if (FUJI_TOPBIT_SET.has(m)) {
+    if (raw & 0x8000) return { count: raw & 0x7fff, fuji: 'first' };
+    if (raw <= 1) return { reason: 'fuji-firmware' };
+    return { count: 32768 + raw, fuji: 'second' };
+  }
+  return { count: raw & 0x7fff, fuji: 'masked' };
+}
+function fujifilm(b, mk, model) {
   const h = b.str(mk.at, 8);
   if (h !== 'FUJIFILM' && h !== 'GENERALE') return { reason: 'model' };
   const { entries } = readIFD(b, mk.at + b.u32(mk.at + 8, true), true, mk.at);
   const e = entries.get(0x1438);
   if (!e) return { reason: 'model' };
   const raw = asUint(b, e, true);
-  return { count: raw & 0x7fff, raw, kind: 'images', tag: 'Fujifilm MakerNotes 0x1438 ImageCount' };
+  return { ...fujiCount(raw, model), raw, kind: 'images', tag: 'Fujifilm MakerNotes 0x1438 ImageCount' };
 }
 
 // Pentax: 0x005d ShutterCount, encrypted with the 0x0006 Date and 0x0007 Time tags (Pentax.pm CryptShutterCount).
@@ -408,7 +428,7 @@ export function readShutterCount(input, name = '') {
   let got = null;
   try {
     if (r.brand === 'nikon') got = nikon(b, mk);
-    else if (r.brand === 'fujifilm') got = fujifilm(b, mk);
+    else if (r.brand === 'fujifilm') got = fujifilm(b, mk, r.model);
     else if (r.brand === 'pentax') got = pentax(b, mk);
     else if (r.brand === 'sony') got = sony(b, mk, r.model);
     else if (r.brand === 'canon') {
@@ -430,6 +450,7 @@ export function readShutterCount(input, name = '') {
   Object.assign(r, { count: got.count ?? null, kind: got.kind || '', tag: got.tag || '', reason: got.count != null ? '' : got.reason, layout: got.layout || '' });
   if (got.firmware) r.firmware = got.firmware;
   if (got.raw != null && got.raw !== got.count) r.rawValue = got.raw;
+  if (got.fuji) r.fujiCoding = got.fuji;
   return finish(r);
 }
 
@@ -464,7 +485,10 @@ function finish(r) {
     if (r.brand === 'nikon' && /\bZ\s?\d/.test(r.model) && !/(Z 9|Z70)\s*$/.test(r.model)) { r.support = 'beta'; r.notes.push('Nikon Z: this model has not been checked against a real file yet, but it uses the same counter as the Z 9 and the DSLRs.'); }
     if (r.brand === 'pentax') r.notes.push('Pentax: the counter can be reset when the camera is serviced, and it does not count Live View or video.');
     if (r.brand === 'fujifilm') {
-      r.notes.push('Fujifilm: this is the camera\'s internal image count. It can reset to 0 after a firmware update, and it may restart after 32,767, so a body with very heavy use can show a lower number than its real total.');
+      if (r.fujiCoding === 'full') r.notes.push('Fujifilm: this is the camera\'s internal image count. It can reset to 0 after a firmware update. On this model all 16 bits of the counter are read, so it goes up to 65,535 (ExifTool reads only 15 bits and would show 32,768 less above 32,767).');
+      else if (r.fujiCoding === 'first') r.notes.push('Fujifilm: this is the camera\'s internal image count. It can reset to 0 after a firmware update. On this model the stored number starts again after 32,767; this photo is still in the first 32,768 pictures.');
+      else if (r.fujiCoding === 'second') r.notes.push(`Fujifilm: this is the camera's internal image count. On this model the stored number starts again after 32,767, and this photo stores ${r.rawValue}, so 32,768 has been added. This follows how Fujifilm owners report the counter works and has not yet been checked with a real file from such a body. A body past 65,535 pictures, or one reset by a firmware update, would show a different number.`);
+      else r.notes.push('Fujifilm: this is the camera\'s internal image count. It can reset to 0 after a firmware update, and it may restart after 32,767, so a body with very heavy use can show a lower number than its real total.');
       r.notes.push('It counts pictures taken, including electronic-shutter and pre-shot frames, so it can be higher than the number of mechanical shutter actions.');
     }
     if (r.brand === 'canon') {
@@ -486,6 +510,7 @@ function finish(r) {
       case 'brand': r.notes.push(how || (PHONE.test(`${r.make} ${r.model}`) ? 'This photo was taken with a phone, and phones have no shutter counter to read. Choose a photo taken with the camera you want to check, copied straight from its memory card.' : 'This camera brand does not store a shutter counter in its photos that this tool can read.')); break;
       case 'electronic': r.warnings.push('This photo was taken with the electronic shutter, and this Sony model only writes the (mechanical) shutter count when the mechanical shutter is used. Take one photo with the mechanical shutter and check that file.'); r.support = 'beta'; break;
       case 'composite': r.warnings.push('This looks like a composite image (for example a panorama made in the camera), which does not carry the counter. Use a normal single photo.'); break;
+      case 'fuji-firmware': r.notes.push('This photo stores 1 as the image count. Early firmware on the X-T2 and X-Pro2 writes this fixed value instead of a real count. Update the camera firmware, take a new photo and check that file.'); break;
       case 'firmware': r.notes.push(`For the EOS RP the counter is only known for firmware 1.0.1 and 1.6.0 or later${r.firmware ? ` (this file: ${r.firmware})` : ''}. Update the camera firmware and take a new photo.`); break;
       case 'truncated': r.warnings.push('The end of this CR3 file is missing, and Canon stores the counter there. Copy the whole file again from the card.'); break;
       case 'missing': r.warnings.push('The counter was not found where this model normally stores it. If the file was edited or converted, try the original from the memory card.'); break;
